@@ -13,13 +13,28 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Ensure settings.gradle exists
+      - name: Locate App Module & Build settings.gradle
         run: |
-          if [ ! -f "settings.gradle" ] && [ ! -f "settings.gradle.kts" ]; then
-            echo "Creating fallback settings.gradle..."
-            printf 'pluginManagement {\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }\n}\ndependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\nrootProject.name = "iOSLauncher"\ninclude '\'':app'\''\n' > settings.gradle
+          echo "=== Repo structure ==="
+          find . -maxdepth 4 -not -path '*/.*'
+
+          APP_GRADLE=$(find . -maxdepth 4 -not -path '*/.*' -path '*/app/build.gradle*' | head -n 1)
+          if [ -z "$APP_GRADLE" ]; then
+            echo "ERROR: app/build.gradle not found anywhere in repo!"
+            exit 1
           fi
-          ls -la
+
+          APP_DIR=$(dirname "$APP_GRADLE")
+          PROJ_DIR=$(dirname "$APP_DIR")
+          echo "Found app dir: $APP_DIR"
+          echo "Found project dir: $PROJ_DIR"
+
+          if [ "$PROJ_DIR" != "." ]; then
+            echo "Moving project files from $PROJ_DIR to root ."
+            cp -rn "$PROJ_DIR"/* . 2>/dev/null || true
+          fi
+
+          printf 'pluginManagement {\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }\n}\ndependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\nrootProject.name = "iOSLauncher"\ninclude '\'':app'\''\n' > settings.gradle
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -33,7 +48,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: gradle :app:assembleDebug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
