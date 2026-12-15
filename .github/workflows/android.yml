@@ -16,13 +16,17 @@ jobs:
       - name: Find Gradle Project Directory
         id: find_dir
         run: |
-          PROJECT_FILE=$(find . -maxdepth 3 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
+          PROJECT_FILE=$(find . -path "./.github" -prune -o -maxdepth 3 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -print | head -n 1)
           if [ -z "$PROJECT_FILE" ]; then
             echo "ERROR: settings.gradle not found!"
             exit 1
           fi
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
           echo "Found project at: $PROJECT_DIR"
+          if [ ! -f "$PROJECT_DIR/app/src/main/AndroidManifest.xml" ]; then
+            echo "ERROR: Missing $PROJECT_DIR/app/src/main/AndroidManifest.xml"
+            exit 1
+          fi
           echo "dir=$PROJECT_DIR" >> $GITHUB_OUTPUT
 
       - name: Set up JDK 17
